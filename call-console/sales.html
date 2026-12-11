@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>월별 실적</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #eef2f7; --panel: #fff; --panel2: #f6f8fb; --line: #e2e8f0; --line2: #cbd5e1; --text: #0f172a; --muted: #64748b;
+  --brand: #1e3a8a; --accent: #2563eb; --accent-weak: #eaf1ff; --bar: #2563eb; --bar-dim: #bfd3fb;
+  --red: #dc2626; --red-weak: #fef2f2; --green: #059669; --green-weak: #ecfdf5; --amber: #b45309; --amber-weak: #fffbeb;
+  --shadow: 0 1px 2px rgba(15,23,42,.05), 0 4px 14px rgba(15,23,42,.06);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; -webkit-font-smoothing: antialiased; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.topbar { position: sticky; top: 0; z-index: 10; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; box-shadow: 0 2px 10px rgba(30,58,138,.25); }
+.topbar .in { max-width: 1320px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 20px; }
+.topbar h1 { font-size: 19px; margin: 0 auto 0 0; letter-spacing: -.3px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--line2); border-radius: 10px; padding: 8px 14px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--text); }
+.btn:hover { border-color: var(--accent); }
+.btn.sm { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+.topbar .btn { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.28); color: #fff; }
+.topbar .btn:hover { background: rgba(255,255,255,.22); }
+.year { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); border-radius: 10px; padding: 2px; }
+.year button { background: none; border: 0; color: #fff; padding: 6px 10px; font-size: 14px; border-radius: 8px; }
+.year button:hover { background: rgba(255,255,255,.18); }
+.year b { min-width: 64px; text-align: center; font-size: 15px; }
+main { max-width: 1320px; margin: 0 auto; padding: 20px 20px 48px; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; box-shadow: var(--shadow); }
+.kpi .k { font-size: 13px; font-weight: 700; color: var(--muted); }
+.kpi .v { font-size: 30px; font-weight: 900; letter-spacing: -1px; margin-top: 4px; }
+.kpi .v small { font-size: 15px; font-weight: 700; color: var(--muted); margin-left: 2px; }
+.kpi .s { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+.up { color: var(--green); font-weight: 800; } .down { color: var(--red); font-weight: 800; } .flat { color: var(--muted); font-weight: 700; }
+
+.sec { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; margin-bottom: 18px; box-shadow: var(--shadow); }
+.sec-hd { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.sec h2 { font-size: 18px; margin: 0; letter-spacing: -.3px; }
+.sub { color: var(--muted); font-size: 13px; }
+
+/* 막대 차트 */
+.chart { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; height: 260px; padding: 26px 0 0; border-bottom: 1px solid var(--line2); }
+.chart .grid { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--line); pointer-events: none; }
+.col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; background: none; border: 0; padding: 0; border-radius: 8px; }
+.col:hover { background: var(--panel2); }
+.col .bar { width: min(44px, 70%); background: var(--bar-dim); border-radius: 4px 4px 0 0; min-height: 0; transition: background .12s; }
+.col.has .bar { background: var(--bar); }
+.col.sel { background: var(--accent-weak); }
+.col.sel .bar { background: var(--brand); }
+.col .amt { position: absolute; font-size: 12px; font-weight: 800; color: var(--text); white-space: nowrap; transform: translateY(-18px); }
+.xl { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; text-align: center; font-size: 13px; color: var(--muted); font-weight: 700; margin-top: 6px; }
+.xl span.sel { color: var(--brand); }
+.tip { position: fixed; z-index: 40; pointer-events: none; background: #0f172a; color: #fff; font-size: 13px; line-height: 1.5; padding: 8px 10px; border-radius: 8px; display: none; white-space: nowrap; }
+
+/* 표 */
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th { background: var(--panel2); font-size: 12.5px; font-weight: 700; color: var(--muted); text-align: right; padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 11px 14px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+th.l, td.l { text-align: left; }
+tbody tr:last-child td { border-bottom: 0; }
+#monthTbl tbody tr { cursor: pointer; }
+#monthTbl tbody tr:hover td { background: #f8fbff; }
+#monthTbl tbody tr.sel td { background: var(--accent-weak); font-weight: 700; }
+#monthTbl tbody tr.zero td { color: #94a3b8; }
+tfoot td { background: var(--panel2); font-weight: 800; border-top: 1px solid var(--line2); border-bottom: 0; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 7px; font-size: 12.5px; font-weight: 700; }
+.tag.card { background: var(--accent-weak); color: var(--accent); }
+.tag.bank { background: var(--amber-weak); color: var(--amber); }
+.tag.etc { background: #f1f5f9; color: var(--muted); }
+.empty { color: var(--muted); padding: 30px 20px; text-align: center; }
+.warn { display: flex; gap: 10px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 14px; padding: 12px 16px; font-size: 14px; line-height: 1.6; margin-bottom: 18px; }
+.note { color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+@media (max-width: 860px) {
+  .topbar .in { padding: 10px 12px; } .topbar h1 { width: 100%; font-size: 17px; }
+  main { padding: 14px 12px 40px; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .kpi .v { font-size: 24px; }
+  .sec { padding: 14px; border-radius: 14px; }
+  .chart { height: 200px; gap: 3px; } .xl { gap: 3px; font-size: 11.5px; }
+  .col .amt { display: none; } .col.sel .amt { display: block; }
+  table { font-size: 14px; } th, td { padding: 9px 10px; }
+}
+</style>
+</head>
+<body>
+<!-- 비밀번호 잠금 (고객관리와 같음) -->
+<div id="gate" style="position:fixed;inset:0;z-index:100;background:#f3f5f8;display:flex;align-items:center;justify-content:center;padding:16px">
+  <form id="gateForm" autocomplete="off" style="width:min(340px,100%);background:#fff;border:1px solid #dbe1e9;border-radius:16px;padding:22px">
+    <h2 style="font-size:18px;margin:0 0 14px">비밀번호</h2>
+    <input id="gatePw" type="password" inputmode="numeric" maxlength="8" placeholder="••••" style="width:100%;font:inherit;font-size:22px;letter-spacing:6px;text-align:center;padding:12px;border:1px solid #dbe1e9;border-radius:10px">
+    <div id="gateMsg" style="min-height:22px;font-size:14px;color:#d92d20;margin:8px 0"></div>
+    <button type="submit" style="width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:0;background:#1f6feb;color:#fff;font-weight:700">확인</button>
+  </form>
+</div>
+<script>
+(() => {
+  const HASH = '5542f9c152f58f4788fe5a78247686cd688a5f2a0f71c37271e8d7dcce6fedbf';
+  const gate = document.getElementById('gate');
+  let ok = false; try { ok = sessionStorage.getItem('auth_lotto') === '1'; } catch (_) {}
+  if (ok) { gate.remove(); return; }
+  setTimeout(() => document.getElementById('gatePw').focus(), 0);
+  document.getElementById('gateForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(document.getElementById('gatePw').value));
+    const h = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (h !== HASH) { document.getElementById('gateMsg').textContent = '비밀번호가 맞지 않아요'; return; }
+    try { sessionStorage.setItem('auth_lotto', '1'); } catch (_) {}
+    gate.remove();
+  });
+})();
+</script>
+
+<header class="topbar"><div class="in">
+  <h1>월별 실적</h1>
+  <span class="year"><button id="yPrev" aria-label="이전 해">◀</button><b id="yLabel"></b><button id="yNext" aria-label="다음 해">▶</button></span>
+  <a class="btn" href="members.html">← 고객관리</a>
+  <a class="btn" href="./">상담 콘솔</a>
+</div></header>
+
+<main>
+  <div class="kpis" id="kpis"></div>
+  <div id="warn"></div>
+
+  <div class="sec">
+    <div class="sec-hd"><h2>월별 결제 금액</h2><span class="sub">막대를 누르면 그 달 결제 회원이 아래에 나와요</span></div>
+    <div class="chart" id="chart"></div>
+    <div class="xl" id="xl"></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-hd"><h2>월별 실적표</h2><span class="sub" id="yearSub"></span></div>
+    <div class="tbl-wrap"><table id="monthTbl">
+      <thead><tr><th>월</th><th>결제 건수</th><th>결제 금액</th><th>카드</th><th>무통장</th><th>평균 금액</th><th>전월 대비</th></tr></thead>
+      <tbody></tbody><tfoot></tfoot>
+    </table></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-hd"><h2 id="detailTitle"></h2><span class="sub" id="detailSub"></span>
+      <button class="btn sm" id="btnCsv" style="margin-left:auto">엑셀로 저장 (CSV)</button></div>
+    <div id="detail"></div>
+  </div>
+
+  <p class="note">※ 고객관리에서 상태가 <b>결제 완료</b>인 회원의 <b>결제일</b>·<b>결제 금액</b>으로 계산해요. 결제 후 보류·이탈로 바꾼 회원은 빠져요.<br>
+  ※ 이 브라우저에 저장된 고객관리 데이터만 보여요. 다른 PC 실적을 합치려면 고객관리의 [백업 불러오기]로 옮겨 주세요.</p>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const won = (n) => Math.round(Number(n || 0)).toLocaleString('ko-KR');
+const man = (n) => { const v = Number(n || 0) / 10000; return (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString('ko-KR') + '만'; };
+const pad = (n) => String(n).padStart(2, '0');
+const now = new Date();
+const thisY = now.getFullYear(), thisM = now.getMonth() + 1;
+
+let db = { members: [] };
+try { db = JSON.parse(localStorage.getItem('lottoMembers.v1')) || db; } catch (_) {}
+const members = db.members || [];
+
+// 결제 완료 회원 → 결제 건
+const pays = members.filter((m) => m.status === 'paid' && /^\d{4}-\d{2}-\d{2}$/.test(m.payDate || '') && Number(m.payAmount) > 0)
+  .map((m) => ({ m, date: m.payDate, y: +m.payDate.slice(0, 4), mo: +m.payDate.slice(5, 7), amt: Number(m.payAmount), method: m.payMethod || '' }));
+const broken = members.filter((m) => m.status === 'paid' && !(/^\d{4}-\d{2}-\d{2}$/.test(m.payDate || '') && Number(m.payAmount) > 0));
+
+const stat = (y, mo) => {
+  const list = pays.filter((p) => p.y === y && p.mo === mo);
+  const sum = list.reduce((a, p) => a + p.amt, 0);
+  const card = list.filter((p) => p.method === '카드결제'), bank = list.filter((p) => p.method === '무통장입금');
+  return { list, n: list.length, sum, card: card.reduce((a, p) => a + p.amt, 0), cardN: card.length,
+    bank: bank.reduce((a, p) => a + p.amt, 0), bankN: bank.length, avg: list.length ? sum / list.length : 0 };
+};
+const prevOf = (y, mo) => mo === 1 ? [y - 1, 12] : [y, mo - 1];
+function diff(cur, prev) {
+  if (!prev && !cur) return '<span class="flat">—</span>';
+  if (!prev) return '<span class="up">신규</span>';
+  const p = Math.round((cur - prev) / prev * 100);
+  return p > 0 ? `<span class="up">▲ ${p}%</span>` : p < 0 ? `<span class="down">▼ ${-p}%</span>` : '<span class="flat">0%</span>';
+}
+
+let year = thisY, sel = thisM;
+// 데이터가 다른 해에만 있으면 가장 최근 결제 해로
+if (pays.length && !pays.some((p) => p.y === thisY)) { const last = pays.reduce((a, p) => (p.date > a.date ? p : a)); year = last.y; sel = last.mo; }
+
+function render() {
+  $('#yLabel').textContent = `${year}년`;
+  const months = Array.from({ length: 12 }, (_, i) => ({ mo: i + 1, ...stat(year, i + 1) }));
+  const ySum = months.reduce((a, x) => a + x.sum, 0), yN = months.reduce((a, x) => a + x.n, 0);
+
+  // KPI: 선택한 달 기준
+  const cur = months[sel - 1]; const [py, pm] = prevOf(year, sel); const prev = stat(py, pm);
+  const waiting = members.filter((m) => m.status === 'account').length;
+  $('#kpis').innerHTML = `
+    <div class="kpi"><div class="k">${year}년 ${sel}월 결제 금액</div><div class="v">${won(cur.sum)}<small>원</small></div><div class="s">전월 대비 ${diff(cur.sum, prev.sum)}</div></div>
+    <div class="kpi"><div class="k">${sel}월 결제 건수</div><div class="v">${cur.n}<small>건</small></div><div class="s">카드 ${cur.cardN} · 무통장 ${cur.bankN} · 전월 ${prev.n}건</div></div>
+    <div class="kpi"><div class="k">${year}년 누적</div><div class="v">${won(ySum)}<small>원</small></div><div class="s">총 ${yN}건 · 평균 ${won(yN ? ySum / yN : 0)}원</div></div>
+    <div class="kpi"><div class="k">입금 대기 (계좌 안내 상태)</div><div class="v">${waiting}<small>명</small></div><div class="s">고객관리에서 결제 완료로 바꾸면 실적에 들어가요</div></div>`;
+
+  $('#warn').innerHTML = broken.length ? `<div class="warn"><span>⚠️</span><span>결제 완료인데 <b>결제일이나 금액이 비어 있는 회원 ${broken.length}명</b>은 실적에서 빠졌어요: ${broken.map((m) => esc(m.name)).join(', ')} — 고객관리에서 채워 주세요.</span></div>` : '';
+
+  // 차트
+  const max = Math.max(...months.map((x) => x.sum), 1);
+  const step = niceStep(max); const top = Math.ceil(max / step) * step || 1;
+  const grids = []; for (let v = step; v <= top; v += step) grids.push(`<div class="grid" style="bottom:${v / top * 100}%"></div>`);
+  $('#chart').innerHTML = grids.join('') + months.map((x) => `<button class="col ${x.sum ? 'has' : ''} ${x.mo === sel ? 'sel' : ''}" data-mo="${x.mo}" aria-label="${x.mo}월 ${won(x.sum)}원 ${x.n}건">
+      ${x.sum ? `<span class="amt" style="bottom:${x.sum / top * 100}%">${man(x.sum)}</span>` : ''}
+      <span class="bar" style="height:${x.sum / top * 100}%"></span></button>`).join('');
+  $('#xl').innerHTML = months.map((x) => `<span class="${x.mo === sel ? 'sel' : ''}">${x.mo}월</span>`).join('');
+
+  // 표
+  $('#yearSub').textContent = `${year}년 · 행을 누르면 그 달 회원 목록`;
+  $('#monthTbl tbody').innerHTML = months.map((x) => {
+    const [a, b] = prevOf(year, x.mo); const p = stat(a, b);
+    return `<tr data-mo="${x.mo}" class="${x.mo === sel ? 'sel' : ''} ${x.n ? '' : 'zero'}"><td>${x.mo}월</td><td>${x.n}건</td><td><b>${won(x.sum)}</b>원</td>
+      <td>${x.cardN ? `${x.cardN}건 · ${won(x.card)}원` : '—'}</td><td>${x.bankN ? `${x.bankN}건 · ${won(x.bank)}원` : '—'}</td>
+      <td>${x.n ? won(x.avg) + '원' : '—'}</td><td>${diff(x.sum, p.sum)}</td></tr>`;
+  }).join('');
+  const cardAll = months.reduce((a, x) => a + x.card, 0), bankAll = months.reduce((a, x) => a + x.bank, 0);
+  const cardN = months.reduce((a, x) => a + x.cardN, 0), bankN = months.reduce((a, x) => a + x.bankN, 0);
+  $('#monthTbl tfoot').innerHTML = `<tr><td>합계</td><td>${yN}건</td><td>${won(ySum)}원</td><td>${cardN}건 · ${won(cardAll)}원</td><td>${bankN}건 · ${won(bankAll)}원</td><td>${yN ? won(ySum / yN) + '원' : '—'}</td><td></td></tr>`;
+
+  // 선택한 달 상세
+  $('#detailTitle').textContent = `${year}년 ${sel}월 결제 회원`;
+  $('#detailSub').textContent = cur.n ? `${cur.n}명 · ${won(cur.sum)}원` : '';
+  const list = [...cur.list].sort((a, b) => a.date.localeCompare(b.date));
+  $('#detail').innerHTML = list.length ? `<div class="tbl-wrap"><table><thead><tr><th class="l">결제일</th><th class="l">이름</th><th class="l">연락처</th><th class="l">연령·성별</th><th class="l">결제 방법</th><th>금액</th><th class="l">메모</th></tr></thead><tbody>
+    ${list.map((p) => `<tr><td class="l">${p.mo}/${+p.date.slice(8)}</td><td class="l"><b>${esc(p.m.name)}</b></td><td class="l">${esc(p.m.phone) || '—'}</td>
+      <td class="l">${esc([p.m.age, p.m.sex].filter(Boolean).join(' ')) || '—'}</td>
+      <td class="l"><span class="tag ${p.method === '카드결제' ? 'card' : p.method === '무통장입금' ? 'bank' : 'etc'}">${esc(p.method || '미입력')}</span></td>
+      <td><b>${won(p.amt)}</b>원</td><td class="l" style="white-space:normal;min-width:140px;color:#475569;font-size:13.5px">${esc(p.m.memo)}</td></tr>`).join('')}
+    </tbody></table></div>` : '<div class="empty">이 달에는 결제 완료 회원이 없어요</div>';
+  $('#btnCsv').style.display = list.length ? '' : 'none';
+}
+function niceStep(max) {
+  const raw = max / 4, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1, 2, 2.5, 5, 10].map((k) => k * p).find((s) => s >= raw);
+}
+
+$('#chart').addEventListener('click', (e) => { const c = e.target.closest('[data-mo]'); if (c) { sel = +c.dataset.mo; render(); } });
+$('#monthTbl').addEventListener('click', (e) => { const r = e.target.closest('tr[data-mo]'); if (r) { sel = +r.dataset.mo; render(); $('#detailTitle').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+$('#yPrev').onclick = () => { year--; render(); };
+$('#yNext').onclick = () => { year++; render(); };
+
+// 막대 툴팁
+const tip = $('#tip');
+$('#chart').addEventListener('mousemove', (e) => {
+  const c = e.target.closest('[data-mo]'); if (!c) { tip.style.display = 'none'; return; }
+  const s = stat(year, +c.dataset.mo);
+  tip.innerHTML = `<b>${year}년 ${c.dataset.mo}월</b><br>${won(s.sum)}원 · ${s.n}건<br>카드 ${s.cardN} · 무통장 ${s.bankN}`;
+  tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+});
+$('#chart').addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+
+$('#btnCsv').onclick = () => {
+  const list = stat(year, sel).list.sort((a, b) => a.date.localeCompare(b.date));
+  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['결제일', '이름', '연락처', '연령', '성별', '결제 방법', '금액', '메모'],
+    ...list.map((p) => [p.date, p.m.name, p.m.phone, p.m.age, p.m.sex, p.method, p.amt, p.m.memo])];
+  const blob = new Blob(['﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `sales_${year}-${pad(sel)}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+render();
+</script>
+</body>
+</html>
